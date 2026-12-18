@@ -1,0 +1,156 @@
+name: Build Windows Installer
+
+on:
+  push:
+    branches: [ master, main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure icon.ico is a valid multi-size ICO
+        shell: pwsh
+        run: |
+          if (Test-Path "icon.ico") {
+            $bytes = [System.IO.File]::ReadAllBytes("icon.ico")
+            # Detect PNG magic header (89 50 4E 47) saved with .ico extension
+            if ($bytes.Length -ge 4 -and $bytes[0] -eq 0x89 -and $bytes[1] -eq 0x50 -and $bytes[2] -eq 0x4E -and $bytes[3] -eq 0x47) {
+              Write-Host "icon.ico is a PNG image - converting to valid multi-size ICO..."
+              Add-Type -AssemblyName System.Drawing
+              $srcMs = New-Object System.IO.MemoryStream(,$bytes)
+              $srcImg = [System.Drawing.Image]::FromStream($srcMs)
+              $sizes = @(16, 24, 32, 48, 64, 128, 256)
+              $pngList = New-Object System.Collections.Generic.List[byte[]]
+
+              foreach ($sz in $sizes) {
+                $bmp = New-Object System.Drawing.Bitmap($sz, $sz, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+                $g = [System.Drawing.Graphics]::FromImage($bmp)
+                $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+                $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+                $g.CompositingQuality = [System.Drawing.Drawing2D.CompositingQuality]::HighQuality
+                $g.Clear([System.Drawing.Color]::Transparent)
+                $g.DrawImage($srcImg, 0, 0, $sz, $sz)
+                $g.Dispose()
+
+                $ms = New-Object System.IO.MemoryStream
+                $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+                $pngList.Add($ms.ToArray())
+                $ms.Dispose()
+                $bmp.Dispose()
+              }
+
+              $srcImg.Dispose()
+              $srcMs.Dispose()
+
+              $fs = [System.IO.File]::Create((Resolve-Path ".").Path + "\icon.ico")
+              $bw = New-Object System.IO.BinaryWriter($fs)
+              # ICONDIR header
+              $bw.Write([uint16]0)
+              $bw.Write([uint16]1)
+              $bw.Write([uint16]$sizes.Count)
+
+              $offset = 6 + (16 * $sizes.Count)
+              for ($i = 0; $i -lt $sizes.Count; $i++) {
+                $sz = $sizes[$i]
+                $dim = if ($sz -ge 256) { [byte]0 } else { [byte]$sz }
+                $data = $pngList[$i]
+                $bw.Write($dim)          # width
+                $bw.Write($dim)          # height
+                $bw.Write([byte]0)       # color palette
+                $bw.Write([byte]0)       # reserved
+                $bw.Write([uint16]1)     # color planes
+                $bw.Write([uint16]32)    # bits per pixel
+                $bw.Write([uint32]$data.Length)
+                $bw.Write([uint32]$offset)
+                $offset += $data.Length
+              }
+
+              foreach ($data in $pngList) {
+                $bw.Write($data)
+              }
+
+              $bw.Flush()
+              $bw.Close()
+              $fs.Dispose()
+              Write-Host "Converted icon.ico successfully (sizes: $($sizes -join ', '))."
+            } else {
+              Write-Host "icon.ico already appears to be a valid ICO file."
+            }
+          }
+
+      - name: Compile aecast.exe (csc.exe)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
+          $fx = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
+          $csc = Join-Path $fx "csc.exe"
+          $wpf = Join-Path $fx "WPF"
+
+          $cscArgs = @(
+            "/target:winexe",
+            "/out:dist\aecast.exe",
+            "/optimize+",
+            "/platform:anycpu",
+            "/lib:$wpf",
+            "/r:PresentationFramework.dll",
+            "/r:PresentationCore.dll",
+            "/r:WindowsBase.dll",
+            "/r:System.Xaml.dll",
+            "/r:System.Xml.dll",
+            "/r:System.Core.dll",
+            "/r:System.Runtime.Serialization.dll",
+            "/r:System.Windows.Forms.dll",
+            "/r:System.Drawing.dll"
+          )
+
+          if (Test-Path "icon.ico") {
+            $cscArgs += "/win32icon:icon.ico"
+          }
+
+          $cscArgs += "ScrcpyMirrorWpf.cs"
+
+          & $csc @cscArgs
+          if ($LASTEXITCODE -ne 0) {
+            throw "csc.exe failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Build Installer with Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          }
+          if (-not $iscc -or -not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          if (-not (Test-Path $iscc)) {
+            throw "ISCC.exe not found after installation."
+          }
+
+          & $iscc "installer.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "ISCC.exe failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Upload Installer (aecast-Setup.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: aecast-Setup
+          path: dist\aecast-Setup.exe
+          if-no-files-found: error
+
+      - name: Upload Portable EXE (aecast.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: aecast-portable
+          path: dist\aecast.exe
+          if-no-files-found: error

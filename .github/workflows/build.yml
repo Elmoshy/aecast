@@ -141,6 +141,36 @@ jobs:
             throw "ISCC.exe failed with exit code $LASTEXITCODE"
           }
 
+      - name: Verify the name Windows shows
+        shell: pwsh
+        run: |
+          $fail = $false
+          foreach ($f in @("ScrcpyMirrorWpf.cs","installer.iss")) {
+            $bytes = [IO.File]::ReadAllBytes((Resolve-Path $f).Path)
+            $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+            if (-not $bom) { Write-Host "::error file=$f::non-ASCII source without a UTF-8 BOM"; $fail = $true }
+          }
+          $utf16 = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes((Resolve-Path "dist\aecast.exe").Path))
+          $good = ([regex]::Matches($utf16, [regex]::Escape("ÆCAST"))).Count
+          $bad = ([regex]::Matches($utf16, [regex]::Escape("Ã†CAST"))).Count
+          Write-Host "aecast.exe: ÆCAST x$good, mojibake x$bad"
+          if ($good -lt 1) { Write-Host "::error::the exe carries no ÆCAST string"; $fail = $true }
+          if ($bad -ne 0) { Write-Host "::error::the exe carries the mojibake form"; $fail = $true }
+          $setup = (Resolve-Path "dist\aecast-Setup.exe").Path
+          $dir = Join-Path $env:RUNNER_TEMP "aecast-check"
+          Start-Process -FilePath $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER","/DIR=$dir" -Wait
+          $entry = Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" |
+                   ForEach-Object { Get-ItemProperty $_.PSPath } |
+                   Where-Object { $_.PSChildName -like "{8F4C9A21*" } | Select-Object -First 1
+          Write-Host "Add/Remove Programs shows: '$($entry.DisplayName)'"
+          $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "ÆCAST.lnk"
+          Write-Host "Start menu ÆCAST.lnk exists: $(Test-Path $lnk)"
+          if (-not $entry -or $entry.DisplayName -ne "ÆCAST") { Write-Host "::error::Add/Remove Programs does not show ÆCAST"; $fail = $true }
+          if (-not (Test-Path $lnk)) { Write-Host "::error::the Start menu shortcut is not named ÆCAST"; $fail = $true }
+          $un = Join-Path $dir "unins000.exe"
+          if (Test-Path $un) { Start-Process -FilePath $un -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait }
+          if ($fail) { exit 1 }
+
       - name: Upload Installer (aecast-Setup.exe)
         uses: actions/upload-artifact@v4
         with:

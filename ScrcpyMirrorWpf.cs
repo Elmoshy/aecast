@@ -1,4 +1,4 @@
-// aecast (ScrcpyMirror) — Native WPF client with Glacial Frost design (Light & Dark themes)
+﻿// ÆCAST (ScrcpyMirror) — Native WPF client with Glacial Frost design (Light & Dark themes)
 // Closing the window minimizes to the system tray while scrcpy keeps running; exit fully from the tray menu or Exit button.
 // Compatible with .NET Framework 4.0 / C# 4.0+ (built-in Windows csc.exe), zero external dependencies.
 using System;
@@ -762,7 +762,7 @@ public class MainWindow : Window
         LoadSettings();
         _theme = (_s.theme == "light") ? GlacialTheme.Light() : GlacialTheme.Dark();
 
-        Title = "aecast";
+        Title = "ÆCAST";
         Width = 1040; Height = 740;
         MinWidth = 880; MinHeight = 600;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -1476,7 +1476,7 @@ public class MainWindow : Window
         brand.Children.Add(_logoBox);
 
         StackPanel titleStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
-        _brandTitle = new TextBlock { Text = "aecast", FontSize = 18, FontWeight = FontWeights.Bold, Foreground = _theme.Text, VerticalAlignment = VerticalAlignment.Center };
+        _brandTitle = new TextBlock { Text = "ÆCAST", FontSize = 18, FontWeight = FontWeights.Bold, Foreground = _theme.Text, VerticalAlignment = VerticalAlignment.Center };
         _brandSub = new TextBlock { Text = "Android Mirror & ADB Control", FontSize = 12, Foreground = _theme.Text3, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 2, 12, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         titleStack.Children.Add(_brandTitle);
         titleStack.Children.Add(_brandSub);
@@ -2255,7 +2255,7 @@ public class MainWindow : Window
         infoGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
         infoGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        AddAboutTile(infoGrid, 0, "VERSION INFO", "aecast v" + AppVersion, "Built with Windows csc.exe");
+        AddAboutTile(infoGrid, 0, "VERSION INFO", "ÆCAST v" + AppVersion, "Built with Windows csc.exe");
         AddAboutTile(infoGrid, 2, "RUNTIME STACK", "WPF + scrcpy + adb", "Zero external dependencies");
         AddAboutTile(infoGrid, 4, "LICENSE", "MIT License", "github.com/" + RepoSlug);
         body.Children.Add(infoGrid);
@@ -2683,7 +2683,7 @@ public class MainWindow : Window
             _tray.Icon = File.Exists(ico) ? new System.Drawing.Icon(ico) : System.Drawing.SystemIcons.Application;
         }
         catch { _tray.Icon = System.Drawing.SystemIcons.Application; }
-        _tray.Text = "aecast — scrcpy";
+        _tray.Text = "ÆCAST — scrcpy";
         _tray.Visible = true;
 
         Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip();
@@ -2790,7 +2790,7 @@ public class MainWindow : Window
         hRow.Children.Add(mark);
 
         StackPanel titleStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        titleStack.Children.Add(new TextBlock { Text = "aecast", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = _theme.Text });
+        titleStack.Children.Add(new TextBlock { Text = "ÆCAST", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = _theme.Text });
         string sub = _running ? "Mirroring active" : (hasDev ? selSerial : "Mirror & ADB");
         titleStack.Children.Add(new TextBlock { Text = sub, FontSize = 11.5, Foreground = _running ? _theme.Success : _theme.Text3, TextTrimming = TextTrimming.CharacterEllipsis });
         Grid.SetColumn(titleStack, 1);
@@ -2802,12 +2802,12 @@ public class MainWindow : Window
         list.Children.Add(hRow);
 
         list.Children.Add(new Border { Height = 1, Background = _theme.Divider, Margin = new Thickness(4, 0, 4, 6) });
-        list.Children.Add(BuildTrayRow(pop, "\uE8EA", "Open aecast", true, false, delegate { ShowWindowFromTray(); }));
+        list.Children.Add(BuildTrayRow(pop, "\uE8EA", "Open ÆCAST", true, false, delegate { ShowWindowFromTray(); }));
         list.Children.Add(BuildTrayRow(pop, "\uE768", "Start Mirroring", !_running && _scrcpyFound && hasDev, false, delegate { StartMirroring(); }));
         list.Children.Add(BuildTrayRow(pop, "\uE71A", "Stop Mirroring", _running, false, delegate { StopMirroring(); }));
         list.Children.Add(BuildTrayRow(pop, "\uE722", "Quick Screenshot", hasDev, false, delegate { QuickScreenshot(); }));
         list.Children.Add(new Border { Height = 1, Background = _theme.Divider, Margin = new Thickness(4, 6, 4, 6) });
-        list.Children.Add(BuildTrayRow(pop, "\uE7E8", "Exit aecast", true, true, delegate { ExitApp(); }));
+        list.Children.Add(BuildTrayRow(pop, "\uE7E8", "Exit ÆCAST", true, true, delegate { ExitApp(); }));
 
         shell.Child = list;
         pop.Child = shell;
@@ -2884,7 +2884,7 @@ public class MainWindow : Window
             if (!_balloonShown)
             {
                 _balloonShown = true;
-                try { _tray.ShowBalloonTip(3000, "aecast", "Running in the background. Double-click the tray icon to restore.", Forms.ToolTipIcon.Info); } catch { }
+                try { _tray.ShowBalloonTip(3000, "ÆCAST", "Running in the background. Double-click the tray icon to restore.", Forms.ToolTipIcon.Info); } catch { }
             }
             return;
         }

@@ -1,4 +1,4 @@
-# aecast
+# ÆCAST
 
 A lightweight, native Windows WPF desktop client for **scrcpy** and **adb**, built as a single zero-dependency C# file compiled directly with Windows' built-in `.NET Framework 4.0` compiler (`csc.exe`).
 

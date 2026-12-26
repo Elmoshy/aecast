@@ -1,5 +1,5 @@
 ﻿#define MyAppName "ÆCAST"
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "2.0.1"
 #define MyAppPublisher "Elmoshy"
 #define MyAppURL "https://github.com/Elmoshy/aecast"
 #define MyAppExeName "aecast.exe"
